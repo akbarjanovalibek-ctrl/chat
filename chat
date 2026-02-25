@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sinf Chati - Firebase</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f2f5;
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    #header {
+      background: #0084ff;
+      color: white;
+      padding: 12px;
+      text-align: center;
+      font-weight: bold;
+    }
+    #messages {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .message {
+      max-width: 70%;
+      margin: 8px 0;
+      padding: 10px 14px;
+      border-radius: 18px;
+      line-height: 1.4;
+      word-wrap: break-word;
+    }
+    .message.sent {
+      background: #dcf8c6;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+    .message.received {
+      background: white;
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+    .name {
+      font-weight: bold;
+      font-size: 0.85em;
+      margin-bottom: 4px;
+      opacity: 0.7;
+    }
+    #input-area {
+      display: flex;
+      padding: 12px;
+      background: white;
+      border-top: 1px solid #ddd;
+    }
+    #name-input, #message-input {
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 20px;
+      margin-right: 8px;
+    }
+    #name-input {
+      width: 140px;
+    }
+    #message-input {
+      flex: 1;
+    }
+    button {
+      background: #0084ff;
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 20px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #006ee6;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="header">Sinf Onlayn Chati</div>
+
+  <div id="messages"></div>
+
+  <div id="input-area">
+    <input type="text" id="name-input" placeholder="Ismingiz..." value="Foydalanuvchi"/>
+    <input type="text" id="message-input" placeholder="Xabar yozing..."/>
+    <button onclick="sendMessage()">Yuborish</button>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    // https://firebase.google.com/docs/web/setup#available-libraries
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getDatabase, ref, push, onChildAdded, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCbo0JyETzonvRgktq21vNDeahEyUqQEoA",
+      authDomain: "sinf-abfe7.firebaseapp.com",
+      projectId: "sinf-abfe7",
+      storageBucket: "sinf-abfe7.firebasestorage.app",
+      messagingSenderId: "349039922228",
+      appId: "1:349039922228:web:d34700bb217daf079a0e61",
+      databaseURL: "https://sinf-abfe7-default-rtdb.firebaseio.com/"
+    };
+
+    // Firebase ni ishga tushiramiz
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const messagesRef = ref(db, 'messages');
+
+    const messagesDiv = document.getElementById('messages');
+    const nameInput = document.getElementById('name-input');
+    const messageInput = document.getElementById('message-input');
+
+    // Yangi xabar kelganda
+    onChildAdded(messagesRef, (snapshot) => {
+      const data = snapshot.val();
+      const div = document.createElement('div');
+      div.classList.add('message');
+
+      // o'zingiz yuborgan xabarni o'ngga, boshqalarnikini chapga
+      if (data.name === nameInput.value.trim()) {
+        div.classList.add('sent');
+      } else {
+        div.classList.add('received');
+      }
+
+      div.innerHTML = `
+        <div class="name">${data.name || 'Anonim'}</div>
+        ${data.text}
+      `;
+
+      messagesDiv.appendChild(div);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight; // pastga surish
+    });
+
+    // Xabar yuborish funksiyasi
+    window.sendMessage = function() {
+      const name = nameInput.value.trim();
+      const text = messageInput.value.trim();
+
+      if (!text) return;
+
+      push(messagesRef, {
+        name: name || "Anonim",
+        text: text,
+        timestamp: serverTimestamp()
+      });
+
+      messageInput.value = "";
+    };
+
+    // Enter tugmasi bilan ham yuborish
+    messageInput.addEventListener("keypress", function(e) {
+      if (e.key === "Enter") {
+        sendMessage();
+      }
+    });
+  </script>
+
+</body>
+</html>
